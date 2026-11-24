@@ -26,5 +26,13 @@ def test_ocr_reads_filled_value() -> None:
 
     result = analyze_document(form_path)
 
+    value_start = result.content.find("אבן")
+
+    if value_start >= 0:
+        context = result.content[max(0, value_start - 60):value_start + 60]
+        print(repr(context))
+
+    print("Tables detected:", len(result.tables or []))
+
     normalized_text = " ".join(result.content.split())
     assert expected_value in normalized_text, "OCR missed the expected filled value."
