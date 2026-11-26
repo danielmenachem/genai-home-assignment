@@ -81,10 +81,15 @@ Section 3 — Accident details:
   ("Accident location"), using the supplied selected checkbox labels.
 
 Section 4
-For signature, extract only readable text entered on the "חתימה"
-("Signature") line in section 4. Do not copy the adjacent
-"שם המבקש" ("Applicant name") field or treat the preprinted X
-as a signature. If the signature line is blank or unreadable, return "".
+In the OCR text, this section appears in this order:
+  <applicant name>
+  "שם המבקש"
+  "חתימה" (may be followed by X)
+  <signature, if any>
+- The text BEFORE "שם המבקש" is the applicant name. It is never the signature.
+- signature: only text that appears AFTER "חתימה". If nothing follows it
+  before the next section, return "".
+- Ignore the preprinted X.
 
 Section 5 — Medical institution:
 - medicalInstitutionFields.natureOfAccident: return only the value
@@ -104,6 +109,12 @@ def extract_health_fund(labels: list[str]) -> str:
         return matches[0]
     
     return ""
+
+def normalize_phone(raw: str) -> str:
+    digits = "".join(ch for ch in raw if ch.isdigit())
+    if digits[:1] in ("6", "8"):
+        digits = "0" + digits[1:]
+    return digits
 
 def format_address_table(tables) -> str:
     if not tables:
@@ -151,5 +162,7 @@ def extract_form(
         raise ValueError("Azure OpenAI did not return a parsed form.")
 
     extracted.medicalInstitutionFields.healthFundMember = extract_health_fund(checkbox_labels or [])  
+    extracted.mobilePhone = normalize_phone(extracted.mobilePhone)
+    extracted.landlinePhone = normalize_phone(extracted.landlinePhone)
 
     return extracted

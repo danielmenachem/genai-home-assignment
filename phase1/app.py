@@ -28,7 +28,7 @@ def extract_uploaded_form(file_bytes: bytes, suffix: str) -> dict:
 
 
 def main() -> None:
-    load_dotenv(Path(__file__).resolve().with_name(".env"))
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     st.title("חילוץ נתונים מטופס 283")
 
     with st.form("extract_form"):
