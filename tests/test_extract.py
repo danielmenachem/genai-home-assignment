@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 from dotenv import load_dotenv
 from openai import AzureOpenAI
@@ -12,6 +13,7 @@ def test_extract_city_from_ocr_text() -> None:
     load_dotenv(project_root / ".env")
 
     ocr_text = "רחוב\nמס׳ בית\nיישוב\nהרצל\n10\nאבן יהודה"
+    ocr_result = SimpleNamespace(content=ocr_text, tables=None, pages=None)
 
     with AzureOpenAI(
         azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"],
@@ -19,7 +21,7 @@ def test_extract_city_from_ocr_text() -> None:
         api_version="2024-10-21",
     ) as client:
         result = extract_form(
-            ocr_text,
+            ocr_result,
             client,
             os.environ["AZURE_OPENAI_DEPLOYMENT"],
         )
