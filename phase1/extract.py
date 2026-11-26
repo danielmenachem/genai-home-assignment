@@ -1,10 +1,13 @@
 import json
+import logging
 
 from openai import AzureOpenAI
 from pydantic import BaseModel, ConfigDict
 from azure.ai.documentintelligence.models import AnalyzeResult
 
 from phase1.ocr import selected_labels
+
+logger = logging.getLogger(__name__)
 
 
 class ExtractionModel(BaseModel):
@@ -113,12 +116,13 @@ def extract_health_fund(labels: list[str]) -> str:
 def normalize_phone(raw: str) -> str:
     digits = "".join(ch for ch in raw if ch.isdigit())
     if digits[:1] in ("6", "8"):
+        logger.info("Phone number: leading %s corrected to 0", digits[0])
         digits = "0" + digits[1:]
     return digits
 
 def format_address_table(tables) -> str:
     if not tables:
-        print("OCR did not detect any tables.")
+        logger.warning("OCR did not detect any tables")
     
     for table in tables:
         if not any(cell.content.strip() == "כתובת" for cell in table.cells):
@@ -148,21 +152,29 @@ def extract_form(
     if address_table:
         document_input += f"\n\nOCR address table:\n{address_table}"
 
-    response = client.chat.completions.parse(
-        model=deployment,
-        response_format=FormExtraction,
-        messages=[
-            {"role": "system", "content": FORM_EXTRACTION_PROMPT},
-            {"role": "user", "content": document_input}
-        ]
-    )
+    logger.info("LLM extraction request started")
+    try:
+        response = client.chat.completions.parse(
+            model=deployment,
+            response_format=FormExtraction,
+            messages=[
+                {"role": "system", "content": FORM_EXTRACTION_PROMPT},
+                {"role": "user", "content": document_input}
+            ]
+        )
+    except Exception:
+        logger.error("LLM extraction request failed")
+        raise
 
     extracted = response.choices[0].message.parsed
     if extracted is None:
+        logger.error("LLM extraction returned no parsed form")
         raise ValueError("Azure OpenAI did not return a parsed form.")
 
     extracted.medicalInstitutionFields.healthFundMember = extract_health_fund(checkbox_labels or [])  
     extracted.mobilePhone = normalize_phone(extracted.mobilePhone)
     extracted.landlinePhone = normalize_phone(extracted.landlinePhone)
+
+    logger.info("LLM extraction request completed")
 
     return extracted

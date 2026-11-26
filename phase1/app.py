@@ -1,3 +1,4 @@
+import logging
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,7 +8,11 @@ from dotenv import load_dotenv
 from openai import AzureOpenAI
 
 from phase1.extract import extract_form
+from phase1.logging_setup import setup_logging
 from phase1.ocr import analyze_document
+
+setup_logging()
+logger = logging.getLogger(__name__)
 
 
 def extract_uploaded_form(file_bytes: bytes, suffix: str) -> dict:
@@ -47,9 +52,11 @@ def main() -> None:
         with st.spinner("מחלץ נתונים מהטופס…"):
             result = extract_uploaded_form(uploaded_file.getvalue(), suffix)
     except KeyError as error:
+        logger.error("Missing environment variable: %s", error.args[0])
         st.error(f"חסרה הגדרה בקובץ .env ({error.args[0]}).")
         return
     except Exception:
+        logger.exception("Form extraction failed")
         st.error("חילוץ הנתונים נכשל. בדקי שהקובץ תקין ונסי שוב.")
         return
 
