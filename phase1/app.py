@@ -10,12 +10,13 @@ from openai import AzureOpenAI
 from phase1.extract import extract_form
 from phase1.logging_setup import setup_logging
 from phase1.ocr import analyze_document
+from phase1.validation import validate_form
 
 setup_logging()
 logger = logging.getLogger(__name__)
 
 
-def extract_uploaded_form(file_bytes: bytes, suffix: str) -> dict:
+def extract_uploaded_form(file_bytes: bytes, suffix: str) -> tuple[dict, dict]:
     with TemporaryDirectory() as directory:
         form_path = Path(directory) / f"form{suffix}"
         form_path.write_bytes(file_bytes)
@@ -29,7 +30,8 @@ def extract_uploaded_form(file_bytes: bytes, suffix: str) -> dict:
         result = extract_form(
             ocr_result, client, os.environ["AZURE_OPENAI_DEPLOYMENT"]
         )
-    return result.model_dump(mode="json")
+    report = validate_form(result)
+    return result.model_dump(mode="json"), report
 
 
 def main() -> None:
@@ -50,7 +52,7 @@ def main() -> None:
     suffix = Path(uploaded_file.name).suffix.lower()
     try:
         with st.spinner("מחלץ נתונים מהטופס…"):
-            result = extract_uploaded_form(uploaded_file.getvalue(), suffix)
+            result, report = extract_uploaded_form(uploaded_file.getvalue(), suffix)
     except KeyError as error:
         logger.error("Missing environment variable: %s", error.args[0])
         st.error(f"חסרה הגדרה בקובץ .env ({error.args[0]}).")
@@ -61,6 +63,18 @@ def main() -> None:
         return
 
     st.json(result)
+
+    for field in report["missing_fields"]:
+        logger.warning("Missing required field: %s", field)
+    for issue in report["issues"]:
+        logger.warning("Validation issue: %s", issue)
+
+    with st.expander("תוצאות בדיקה"):
+        st.metric("שלמות", f"{report['completeness']}%")
+        for field in report["missing_fields"]:
+            st.warning(f"שדה חובה חסר: {field}")
+        for issue in report["issues"]:
+            st.warning(issue)
 
 
 if __name__ == "__main__":

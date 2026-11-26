@@ -51,3 +51,79 @@ def check_date_order(extracted) -> list[str]:
         if a > b:
             warnings.append(f"{name_a} מאוחר מ{name_b}")
     return warnings
+
+
+def check_completeness(extracted) -> tuple[int, list[str]]:
+    required = {
+        "lastName": extracted.lastName,
+        "firstName": extracted.firstName,
+        "idNumber": extracted.idNumber,
+        "gender": extracted.gender,
+        "dateOfBirth": extracted.dateOfBirth.day + extracted.dateOfBirth.month + extracted.dateOfBirth.year,
+        "address.street": extracted.address.street,
+        "address.houseNumber": extracted.address.houseNumber,
+        "address.city": extracted.address.city,
+        "address.postalCode": extracted.address.postalCode,
+        "mobilePhone": extracted.mobilePhone,
+        "dateOfInjury": extracted.dateOfInjury.day + extracted.dateOfInjury.month + extracted.dateOfInjury.year,
+        "accidentDescription": extracted.accidentDescription,
+        "injuredBodyPart": extracted.injuredBodyPart,
+        "signature": extracted.signature,
+        "formFillingDate": extracted.formFillingDate.day + extracted.formFillingDate.month + extracted.formFillingDate.year,
+    }
+    missing = [name for name, value in required.items() if value == ""]
+    percent = round(100 * (1 - len(missing) / len(required)))
+    return percent, missing
+
+
+DATE_FIELDS = {
+    "dateOfBirth": "תאריך לידה",
+    "dateOfInjury": "תאריך הפגיעה",
+    "formFillingDate": "תאריך מילוי הטופס",
+    "formReceiptDateAtClinic": "תאריך קבלת הטופס בקופה",
+}
+
+
+def check_dates(extracted) -> list[str]:
+    issues = []
+    today = date.today()
+    for field, name in DATE_FIELDS.items():
+        parts = getattr(extracted, field)
+        if not (parts.day or parts.month or parts.year):
+            continue
+        d = to_date(parts)
+        if d is None:
+            issues.append(f"{name} אינו תאריך תקין")
+        elif d > today:
+            issues.append(f"{name} בעתיד")
+
+    birth = to_date(extracted.dateOfBirth)
+    if birth:
+        age = today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))
+        if not 0 <= age <= 120:
+            issues.append("הגיל מחוץ לטווח 0–120")
+    return issues
+
+
+def check_accuracy(extracted) -> list[str]:
+    issues = []
+    if extracted.idNumber and not is_valid_id(extracted.idNumber):
+        issues.append("מספר זהות לא תקין (אורך או ספרת ביקורת)")
+    if not is_valid_mobile(extracted.mobilePhone):
+        issues.append("טלפון נייד לא תקין (קידומת או אורך)")
+    if not is_valid_landline(extracted.landlinePhone):
+        issues.append("טלפון קווי לא תקין (קידומת או אורך)")
+    if not is_valid_time(extracted.timeOfInjury):
+        issues.append("שעת הפגיעה לא בפורמט HH:MM")
+    issues += check_dates(extracted)
+    issues += check_date_order(extracted)
+    return issues
+
+
+def validate_form(extracted) -> dict:
+    completeness, missing = check_completeness(extracted)
+    return {
+        "completeness": completeness,
+        "missing_fields": missing,
+        "issues": check_accuracy(extracted),
+    }
