@@ -23,7 +23,7 @@ def test_extract_city_from_ocr_text() -> None:
         result = extract_form(
             ocr_result,
             client,
-            os.environ["AZURE_OPENAI_DEPLOYMENT"],
+            os.environ["AZURE_OPENAI_GPT4O_MINI_DEPLOYMENT"],
         )
 
     assert result.address.city == "אבן יהודה"

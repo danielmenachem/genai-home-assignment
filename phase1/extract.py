@@ -1,5 +1,6 @@
 import json
 import logging
+import re
 
 from openai import AzureOpenAI
 from pydantic import BaseModel, ConfigDict
@@ -98,6 +99,8 @@ Section 5 — Medical institution:
 - medicalInstitutionFields.medicalDiagnoses: return the codes entered in the
   boxes of the "מהות התאונה (אבחנות רפואיות)" field: up to two codes of up
   to 4 digits each, separated by a space. If empty, return "".
+  The printed form code "בל/283 (05.2010)" at the bottom of the page is not
+  a field value. Never return it for any field.
 - medicalInstitutionFields.healthFundMember: Return the name of
   the health fund only if that specific fund is selected in this
   section. A general membership checkbox does not identify a fund.
@@ -112,6 +115,24 @@ def extract_health_fund(labels: list[str]) -> str:
         return matches[0]
     
     return ""
+
+DIAGNOSIS_CODES = re.compile(r"\d{1,4}( \d{1,4})?")
+
+
+def clean_diagnoses(raw: str) -> str:
+    """Keep the value only if it is one or two diagnosis codes of up to 4 digits.
+
+    When the field is empty, the LLM may pick up nearby printed text such as
+    the form code "בל/283", so anything that is not diagnosis codes is dropped.
+    """
+    value = raw.strip()
+    if value and not DIAGNOSIS_CODES.fullmatch(value):
+        logger.warning(
+            "Medical diagnoses value discarded, not diagnosis codes: %r", value
+        )
+        return ""
+    return value
+
 
 def normalize_phone(raw: str) -> str:
     digits = "".join(ch for ch in raw if ch.isdigit())
@@ -172,6 +193,9 @@ def extract_form(
         raise ValueError("Azure OpenAI did not return a parsed form.")
 
     extracted.medicalInstitutionFields.healthFundMember = extract_health_fund(checkbox_labels or [])  
+    extracted.medicalInstitutionFields.medicalDiagnoses = clean_diagnoses(
+        extracted.medicalInstitutionFields.medicalDiagnoses
+    )
     extracted.medicalInstitutionFields.natureOfAccident = extracted.medicalInstitutionFields.medicalDiagnoses
     extracted.mobilePhone = normalize_phone(extracted.mobilePhone)
     extracted.landlinePhone = normalize_phone(extracted.landlinePhone)

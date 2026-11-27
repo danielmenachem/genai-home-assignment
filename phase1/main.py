@@ -30,7 +30,7 @@ if __name__ == "__main__":
             extracted = extract_form(
                 ocr_result,
                 client,
-                os.environ["AZURE_OPENAI_DEPLOYMENT"],
+                os.environ["AZURE_OPENAI_GPT4O_MINI_DEPLOYMENT"],
             )
 
             print(f"\n --- {file_name} ---")

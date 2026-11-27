@@ -28,7 +28,7 @@ def extract_uploaded_form(file_bytes: bytes, suffix: str) -> tuple[dict, dict]:
         api_version="2024-10-21",
     ) as client:
         result = extract_form(
-            ocr_result, client, os.environ["AZURE_OPENAI_DEPLOYMENT"]
+            ocr_result, client, os.environ["AZURE_OPENAI_GPT4O_MINI_DEPLOYMENT"]
         )
     report = validate_form(result)
     return result.model_dump(mode="json"), report
