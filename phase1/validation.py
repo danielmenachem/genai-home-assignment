@@ -31,6 +31,13 @@ def is_valid_time(time: str) -> bool:
     return 0 <= int(hours) <= 23 and 0 <= int(minutes) <= 59
 
 
+def is_valid_diagnoses(value: str) -> bool:
+    if value == "":
+        return True
+    groups = value.replace(",", " ").split()
+    return len(groups) <= 2 and all(g.isdigit() and len(g) <= 4 for g in groups)
+
+
 def to_date(parts) -> date | None:
     try:
         return date(int(parts.year), int(parts.month), int(parts.day))
@@ -115,9 +122,13 @@ def check_accuracy(extracted) -> list[str]:
         issues.append("טלפון קווי לא תקין (קידומת או אורך)")
     if not is_valid_time(extracted.timeOfInjury):
         issues.append("שעת הפגיעה לא בפורמט HH:MM")
+    if not is_valid_diagnoses(extracted.medicalInstitutionFields.medicalDiagnoses):
+        issues.append("אבחנות רפואיות לא בפורמט תקין (עד 2 קודים של עד 4 ספרות)")
     issues += check_dates(extracted)
     issues += check_date_order(extracted)
     return issues
+
+
 
 
 def validate_form(extracted) -> dict:

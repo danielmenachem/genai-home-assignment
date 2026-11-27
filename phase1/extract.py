@@ -95,9 +95,9 @@ In the OCR text, this section appears in this order:
 - Ignore the preprinted X.
 
 Section 5 — Medical institution:
-- medicalInstitutionFields.natureOfAccident: return only the value
-entered in the "מהות התאונה (אבחנות רפואיות)" field. If no value can be reliably
-attributed to that field, return "".
+- medicalInstitutionFields.medicalDiagnoses: return the codes entered in the
+  boxes of the "מהות התאונה (אבחנות רפואיות)" field: up to two codes of up
+  to 4 digits each, separated by a space. If empty, return "".
 - medicalInstitutionFields.healthFundMember: Return the name of
   the health fund only if that specific fund is selected in this
   section. A general membership checkbox does not identify a fund.
@@ -172,6 +172,7 @@ def extract_form(
         raise ValueError("Azure OpenAI did not return a parsed form.")
 
     extracted.medicalInstitutionFields.healthFundMember = extract_health_fund(checkbox_labels or [])  
+    extracted.medicalInstitutionFields.natureOfAccident = extracted.medicalInstitutionFields.medicalDiagnoses
     extracted.mobilePhone = normalize_phone(extracted.mobilePhone)
     extracted.landlinePhone = normalize_phone(extracted.landlinePhone)
 
