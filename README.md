@@ -149,10 +149,10 @@ uv run uvicorn phase2.api:app --workers 4
 
 ### Run the tests
 
-The phase 2 tests do not call Azure:
+The phase 2 tests do not call Azure (the LLM tests use a fake client):
 
 ```bash
-uv run --with pytest python -m pytest tests/test_knowledge_base.py tests/test_models.py
+uv run --with pytest python -m pytest tests/test_knowledge_base.py tests/test_models.py tests/test_llm.py tests/test_api.py
 ```
 
 ### Architecture
