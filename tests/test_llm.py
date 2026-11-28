@@ -231,10 +231,15 @@ def test_build_context_includes_all_categories(categories):
     assert "הריון ולידה [סדנאות בריאות]" in context
 
 
-def test_build_context_general_question_has_no_context(categories):
+def test_build_context_general_message_still_gets_user_context(categories):
+    # Without any context the model invented benefits for "I want to quit smoking".
     user = UserInfo(**VALID_USER)
 
-    assert build_context(categories, QuestionScope(question_type="general"), user) == ""
+    general = build_context(categories, QuestionScope(question_type="general"), user)
+    direct = build_context(categories, QuestionScope(question_type="direct"), user)
+
+    assert general == direct
+    assert "הפסקת עישון [סדנאות בריאות]" in general
 
 
 # --- Settings ----------------------------------------------------------------

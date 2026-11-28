@@ -331,18 +331,17 @@ def build_context(
 
     All categories are always included: the knowledge base is small, and
     filtering by category made the model miss related services in other
-    categories. The user's HMO and tier always come from the validated
+    categories. The context is never empty: a "general" message still gets the
+    user's own HMO and tier, because without data the model invented benefits
+    and phone numbers. The user's HMO and tier always come from the validated
     user_info, never from the classifier.
     """
-
-    if scope.question_type == "general":
-        return ""
 
     if scope.question_type == "compare_tiers":
         hmos, tiers = [user_info.hmo_name], list(TIERS)
     elif scope.question_type == "compare_hmos":
         hmos, tiers = list(HMOS), list(TIERS)  # sending all tiers in that case
-    else:  # "direct"
+    else:  # "direct" or "general"
         hmos, tiers = [user_info.hmo_name], [user_info.tier]
 
     return format_context(categories, hmos, tiers)

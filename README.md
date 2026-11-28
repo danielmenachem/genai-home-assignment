@@ -240,6 +240,9 @@ called again with the errors and asks the user to correct them.
 - **The classifier gets the user's HMO and tier** (no identifying details),
   so it can tell that "what do I get in Clalit?" is a comparison for a
   Maccabi member.
+- **The context is never empty.** "I want to quit smoking" was classified as
+  a general message, sent without data, and the model invented benefits and a
+  phone number. Every message now gets at least the user's own HMO and tier.
 - **Graceful degradation:** if the classifier fails, the question is
   answered for the user's own HMO and tier instead of failing.
 - **Safety:** clients can only send `user` and `assistant` messages, so they
