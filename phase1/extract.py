@@ -181,7 +181,8 @@ def extract_form(
             messages=[
                 {"role": "system", "content": FORM_EXTRACTION_PROMPT},
                 {"role": "user", "content": document_input}
-            ]
+            ],
+            temperature=0
         )
     except Exception:
         logger.error("LLM extraction request failed")

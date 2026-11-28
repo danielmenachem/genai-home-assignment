@@ -97,6 +97,8 @@ IDs), so warnings on them are expected and show that the checks work.
 
 - **Model:** `gpt-4o-mini` is used for extraction to keep costs low.
   It extracts all sample forms correctly.
+- **Temperature 0:** extraction must be repeatable. With the default
+  temperature, the same form sometimes produced different dates (02 vs 20).
 - **Phone numbers:** assumed to be Israeli numbers starting with 0
   (confirmed). The form has a printed mark above the first digit box,
   which OCR sometimes reads as 6 or 8, so a leading 6 or 8 is

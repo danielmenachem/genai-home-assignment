@@ -21,8 +21,7 @@ if __name__ == "__main__":
         api_key=os.environ["AZURE_OPENAI_KEY"],
         api_version="2024-10-21",
     ) as client:
-        for file_name in ("283_ex2.pdf", "283_ex3.pdf"):
-            form_path = project_root / "phase1_data" / file_name
+        for form_path in sorted((project_root / "phase1_data").glob("283_ex*.pdf")):
             ocr_result = analyze_document(form_path)
             logger.debug("OCR content:\n%s", ocr_result.content)
             labels = selected_labels(ocr_result)
@@ -33,7 +32,7 @@ if __name__ == "__main__":
                 os.environ["AZURE_OPENAI_GPT4O_MINI_DEPLOYMENT"],
             )
 
-            print(f"\n --- {file_name} ---")
+            print(f"\n --- {form_path.name} ---")
             print("Selected labels:", labels)
             print(extracted.model_dump_json(indent=2))
 
