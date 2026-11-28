@@ -27,7 +27,7 @@ tests/               Phase 1 integration tests (call Azure) and phase 2 unit tes
 
 ## Setup
 
-Requires Python 3.10+ (tested with 3.12 and 3.14).
+Requires Python 3.11+ (tested with 3.12 and 3.14).
 
 ```bash
 uv venv
@@ -220,8 +220,8 @@ called again with the errors and asks the user to correct them.
 
 - **The model collects, the code validates.** `PartialUserInfo` is what the
   LLM fills (every field may be missing). `UserInfo` is the strict model
-  (9-digit ID and card number, age 0–120). Confirmation only counts after
-  `UserInfo` validation passes.
+  (9-digit ID with a valid Israeli check digit, 9-digit card number,
+  age 0–120). Confirmation only counts after `UserInfo` validation passes.
 - **Gender** follows the binary values of the Israeli population registry
   (ID card).
 - **Two models:** GPT-4o where quality matters (the conversation and the

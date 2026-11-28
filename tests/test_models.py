@@ -17,7 +17,7 @@ from phase2.models import (
 VALID_USER = {
     "first_name": "דנה",
     "last_name": "כהן",
-    "id_number": "012345678",
+    "id_number": "012345674",
     "gender": "נקבה",
     "age": 30,
     "hmo_name": "מכבי",
@@ -41,14 +41,14 @@ def test_valid_user_info_is_accepted():
 
 
 def test_id_number_keeps_leading_zero():
-    assert UserInfo(**VALID_USER).id_number == "012345678"
+    assert UserInfo(**VALID_USER).id_number == "012345674"
 
 
 def test_surrounding_whitespace_is_stripped():
-    user = UserInfo(**{**VALID_USER, "first_name": "  דנה ", "id_number": " 012345678 "})
+    user = UserInfo(**{**VALID_USER, "first_name": "  דנה ", "id_number": " 012345674 "})
 
     assert user.first_name == "דנה"
-    assert user.id_number == "012345678"
+    assert user.id_number == "012345674"
 
 
 @pytest.mark.parametrize("age", [0, 120])
@@ -62,6 +62,7 @@ def test_age_boundaries_are_accepted(age):
         ("id_number", "12345678"),  # 8 digits
         ("id_number", "1234567890"),  # 10 digits
         ("id_number", "12345678a"),  # not only digits
+        ("id_number", "012345678"),  # wrong check digit
         ("hmo_card_num", "12345678"),
         ("hmo_card_num", "abcdefghi"),
         ("age", -1),

@@ -23,7 +23,7 @@ their explicit confirmation. You do not answer questions about services yet.
 
 ## Details to collect
 - first_name, last_name
-- id_number: Israeli ID number, exactly 9 digits
+- id_number: Israeli ID number, exactly 9 digits with a valid check digit
 - gender: one of "זכר", "נקבה"
 - age: a whole number between 0 and 120
 - hmo_name: one of "מכבי", "מאוחדת", "כללית"

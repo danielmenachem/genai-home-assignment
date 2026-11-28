@@ -15,7 +15,7 @@ Defines the data that moves between the parts of the system:
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 Gender = Literal["זכר", "נקבה"]
@@ -52,6 +52,18 @@ class UserInfo(BaseModel):
     hmo_name: HMOName
     hmo_card_num: str = Field(pattern=r"^\d{9}$")
     tier: Tier
+
+    @field_validator("id_number")
+    @classmethod
+    def check_id_digit(cls, value: str) -> str:
+        """Check the Israeli ID check digit (the last of the 9 digits)."""
+        total = 0
+        for i, ch in enumerate(value):
+            n = int(ch) * (1 if i % 2 == 0 else 2)
+            total += n if n < 10 else n - 9
+        if total % 10 != 0:
+            raise ValueError("invalid Israeli ID number (wrong check digit)")
+        return value
 
 
 class CollectionTurn(BaseModel):
