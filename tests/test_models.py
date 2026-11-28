@@ -145,14 +145,14 @@ def test_collection_turn_parses_llm_json():
 
 
 def test_question_scope_accepts_known_type():
-    scope = QuestionScope(question_type="compare_tiers", categories=["מרפאות שיניים"])
+    scope = QuestionScope(question_type="compare_tiers")
 
     assert scope.question_type == "compare_tiers"
 
 
 def test_question_scope_rejects_unknown_type():
     with pytest.raises(ValidationError):
-        QuestionScope(question_type="compare_everything", categories=[])
+        QuestionScope(question_type="compare_everything")
 
 
 # API requests

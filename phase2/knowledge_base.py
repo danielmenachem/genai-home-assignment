@@ -156,7 +156,9 @@ def format_context(
         category_names: Categories to include. None includes all of them.
 
     Returns:
-        Markdown text with one section per category and HMO.
+        Markdown text with one section per HMO. Each service is one line with
+        its category, benefits and contact details, so no category heading
+        can make the model skip related services in other categories.
 
     Raises:
         ValueError: If an HMO, tier, or category name is unknown.
@@ -174,18 +176,22 @@ def format_context(
             raise ValueError(f"Unknown categories: {unknown_names}")
         categories = [c for c in categories if c.name in category_names]
 
+    if not categories:
+        return ""
+
     lines = []
-    for category in categories:
-        lines.append(f"## {category.name}")
-        for hmo in hmos:
+    for hmo in hmos:
+        lines.append(f"### {hmo}")
+        for category in categories:
             contact = category.contacts[hmo]
-            lines.append(f"### {hmo}")
-            lines.append(f"טלפון: {contact.phone} | מידע נוסף: {contact.url}")
             for row in category.services:
                 benefits = "; ".join(
                     f"{tier}: {row.benefits[hmo][tier]}" for tier in tiers
                 )
-                lines.append(f"- {row.service} | {benefits}")
+                lines.append(
+                    f"- {row.service} [{category.name}] | {benefits} | "
+                    f"טלפון: {contact.phone} | {contact.url}"
+                )
         lines.append("")
 
     return "\n".join(lines).strip()

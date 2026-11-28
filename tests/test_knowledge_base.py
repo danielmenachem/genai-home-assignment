@@ -85,7 +85,7 @@ def test_file_without_table_raises(tmp_path):
 def test_direct_question_includes_only_user_hmo_and_tier(knowledge_base):
     context = format_context(knowledge_base, ["מכבי"], ["כסף"], [DENTAL])
 
-    assert "סתימות | כסף: 50% הנחה" in context
+    assert f"סתימות [{DENTAL}] | כסף: 50% הנחה" in context
     assert "שלוחה 1" in context
     assert "זהב:" not in context
     assert "ארד:" not in context
@@ -96,7 +96,10 @@ def test_direct_question_includes_only_user_hmo_and_tier(knowledge_base):
 def test_tier_comparison_includes_all_tiers_of_one_hmo(knowledge_base):
     context = format_context(knowledge_base, ["מכבי"], list(TIERS), [DENTAL])
 
-    assert "סתימות | זהב: 80% הנחה, חומרים מתקדמים; כסף: 50% הנחה; ארד: 20% הנחה" in context
+    assert (
+        f"סתימות [{DENTAL}] | זהב: 80% הנחה, חומרים מתקדמים; כסף: 50% הנחה; ארד: 20% הנחה"
+        in context
+    )
     assert "### מאוחדת" not in context
 
 
@@ -111,15 +114,15 @@ def test_hmo_comparison_includes_all_hmos_for_one_tier(knowledge_base):
 def test_category_filter_excludes_other_categories(knowledge_base):
     context = format_context(knowledge_base, ["מכבי"], ["כסף"], [DENTAL])
 
-    assert f"## {DENTAL}" in context
-    assert f"## {ALTERNATIVE}" not in context
+    assert f"[{DENTAL}]" in context
+    assert f"[{ALTERNATIVE}]" not in context
 
 
 def test_no_category_filter_includes_all_categories(knowledge_base):
     context = format_context(knowledge_base, ["מכבי"], ["כסף"])
 
     for category in knowledge_base:
-        assert f"## {category.name}" in context
+        assert f"[{category.name}]" in context
 
 
 def test_empty_category_list_includes_no_categories(knowledge_base):

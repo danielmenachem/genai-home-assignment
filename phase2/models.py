@@ -8,8 +8,8 @@ Defines the data that moves between the parts of the system:
   Azure OpenAI Structured Outputs.
 - UserInfo: the complete, validated user details required for the Q&A phase.
 - CollectionTurn: the LLM's structured output for one collection turn.
-- QuestionScope: the classifier's output, choosing which HMOs, tiers, and
-  categories the knowledge-base context should include.
+- QuestionScope: the classifier's output, choosing which HMOs and tiers the
+  knowledge-base context should include.
 - Request and response models for the FastAPI endpoints.
 """
 
@@ -21,7 +21,6 @@ from pydantic import BaseModel, ConfigDict, Field
 Gender = Literal["זכר", "נקבה"]
 HMOName = Literal["מכבי", "מאוחדת", "כללית"]
 Tier = Literal["זהב", "כסף", "ארד"]
-
 QuestionType = Literal["direct", "compare_tiers", "compare_hmos", "general"]
 
 
@@ -71,7 +70,6 @@ class QuestionScope(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question_type: QuestionType
-    categories: list[str]
 
 
 ### API request and response models ###

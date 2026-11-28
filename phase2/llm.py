@@ -49,9 +49,8 @@ CLASSIFIER_HISTORY_MESSAGES = 6
 CLASSIFIER_TEMPERATURE = 0.0
 CHAT_TEMPERATURE = 0.2
 
-# Used when the classifier fails: answer about the user's own HMO and tier,
-# with all categories (an empty list means "not sure which category").
-DEFAULT_SCOPE = QuestionScope(question_type="direct", categories=[])
+# Used when the classifier fails: answer about the user's own HMO and tier.
+DEFAULT_SCOPE = QuestionScope(question_type="direct")
 
 
 class LLMServiceError(Exception):
@@ -298,16 +297,16 @@ async def collect_turn(
 async def classify_question(
     client: AsyncAzureOpenAI,
     settings: Settings,
-    categories: list[Category],
-    history: list[ChatMessage]
+    history: list[ChatMessage],
+    user_info: UserInfo
 ) -> QuestionScope:
-    """Decide which part of the knowledge base the latest question needs.
+    """Decide which HMOs and tiers the latest question needs.
 
     A classifier failure does not fail the request: it falls back to
     DEFAULT_SCOPE, which answers about the user's own HMO and tier.
     """
 
-    prompt = build_classifier_prompt(categories)
+    prompt = build_classifier_prompt(user_info)
     try:
         scope = await _parse_llm(
             client,
@@ -330,8 +329,10 @@ def build_context(
 ) -> str:
     """Turn the classifier's decision into knowledge-base text for the answer.
 
-    The user's HMO and tier always come from the validated user_info, never
-    from the classifier.
+    All categories are always included: the knowledge base is small, and
+    filtering by category made the model miss related services in other
+    categories. The user's HMO and tier always come from the validated
+    user_info, never from the classifier.
     """
 
     if scope.question_type == "general":
@@ -344,16 +345,7 @@ def build_context(
     else:  # "direct"
         hmos, tiers = [user_info.hmo_name], [user_info.tier]
 
-    # An empty list from the classifier means "not sure": include everything.
-    category_names = scope.categories or None
-    try:
-        return format_context(categories, hmos, tiers, category_names)
-    except ValueError:
-        logger.warning(
-            "Classifier returned unknown categories, using all categories: %s",
-            scope.categories
-        )
-        return format_context(categories, hmos, tiers)
+    return format_context(categories, hmos, tiers)
 
 
 async def answer_question(
@@ -364,12 +356,13 @@ async def answer_question(
 ) -> AskResponse:
     """Answer the latest question in the Q&A phase."""
 
-    scope = await classify_question(client, settings, categories, request.messages)
+    scope = await classify_question(
+        client, settings, request.messages, request.user_info
+    )
     context = build_context(categories, scope, request.user_info)
     logger.info(
-        "Question classified: type=%s categories=%s hmo=%s tier=%s",
+        "Question classified: type=%s hmo=%s tier=%s",
         scope.question_type,
-        scope.categories,
         request.user_info.hmo_name,
         request.user_info.tier
     )
