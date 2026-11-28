@@ -27,7 +27,7 @@ tests/               Phase 1 integration tests (call Azure) and phase 2 unit tes
 
 ## Setup
 
-Requires Python 3.10+ (tested with 3.12).
+Requires Python 3.10+ (tested with 3.12 and 3.14).
 
 ```bash
 uv venv
